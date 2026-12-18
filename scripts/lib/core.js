@@ -48,8 +48,14 @@ function macauDateOffset(days) {
 }
 
 function validateDate(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
+  const value = String(date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new Error(`Invalid date '${date}'. Expected YYYY-MM-DD.`);
+  }
+  // Date silently rolls some invalid days into the next month.
+  const parsed = new Date(value + 'T00:00:00Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new Error(`Invalid date '${date}'. Expected a real calendar date.`);
   }
 }
 
@@ -129,12 +135,12 @@ function deriveCourseCode(courseName) {
 }
 
 function weekBounds(dateStr) {
-  const d = new Date(dateStr + 'T12:00:00+08:00');
-  const dow = d.getDay() || 7; // 1=Mon … 7=Sun
-  const monday = new Date(d);
-  monday.setDate(d.getDate() - dow + 1);
+  // dateStr is already a Macau calendar day. Keep arithmetic independent of the host TZ.
+  const monday = new Date(dateStr + 'T00:00:00Z');
+  const dow = monday.getUTCDay() || 7; // 1=Mon … 7=Sun
+  monday.setUTCDate(monday.getUTCDate() - dow + 1);
   const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+  sunday.setUTCDate(monday.getUTCDate() + 6);
   const fmt = x => x.toISOString().slice(0, 10);
   return { mondayStr: fmt(monday), sundayStr: fmt(sunday) };
 }
