@@ -58,6 +58,17 @@ test('offset=-1 is before today', () => {
 
 group('validateDate');
 test('valid date passes', () => core.validateDate('2026-03-19'));
+test('leap days follow the Gregorian calendar', () => {
+  core.validateDate('2000-02-29');
+  core.validateDate('2028-02-29');
+});
+test('impossible calendar dates throw instead of rolling forward', () => {
+  for (const date of ['1900-02-29', '2026-02-29', '2026-04-31', '2026-13-01', '2026-01-00']) {
+    let threw = false;
+    try { core.validateDate(date); } catch (err) { threw = err.message.includes('Invalid date'); }
+    assert(threw, date);
+  }
+});
 test('invalid format throws', () => {
   let threw = false;
   try { core.validateDate('26-3-19'); } catch { threw = true; }
@@ -188,6 +199,15 @@ test('returns empty for names without a code', () => {
 // ── core: timetable ─────────────────────────────────────────────────────────
 
 group('weekBounds');
+test('Macau calendar weeks do not depend on the host time zone', () => {
+  const { execFileSync } = require('node:child_process');
+  const result = execFileSync(process.execPath, [
+    '-p', "JSON.stringify(require('./lib/core').weekBounds('2025-12-29'))"
+  ], { cwd: __dirname, env: { ...process.env, TZ: 'America/Los_Angeles' }, encoding: 'utf8' });
+  const { mondayStr, sundayStr } = JSON.parse(result);
+  assertEqual(mondayStr, '2025-12-29');
+  assertEqual(sundayStr, '2026-01-04');
+});
 test('Monday returns itself as mondayStr', () => {
   assertEqual(core.weekBounds('2026-03-16').mondayStr, '2026-03-16');
 });
